@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jboss-deployment-structure xmlns="urn:jboss:deployment-structure:1.2">
+    <deployment>
+        <dependencies>
+            <!-- Makes org.wildfly.security.http.oidc.* (OidcSecurityContext, IDToken, ...) visible to the JSPs.
+                 WildFly usually adds it automatically to OIDC deployments; declared explicitly for clarity. -->
+            <module name="org.wildfly.security.elytron-http-oidc"/>
+        </dependencies>
+    </deployment>
+</jboss-deployment-structure>

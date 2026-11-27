@@ -1,0 +1,70 @@
+<!--
+  Resulting standalone.xml fragment after running configure-oidc.cli
+  (shown for reference / manual editing with the server stopped).
+
+  The extension is already declared in the default WildFly 35 configuration:
+      <extension module="org.wildfly.extension.elytron-oidc-client"/>
+-->
+
+<!-- ===================== subsystem urn:wildfly:elytron-oidc-client ===================== -->
+<subsystem xmlns="urn:wildfly:elytron-oidc-client:2.0">
+
+    <!-- OpenID provider = Keycloak realm (metadata from /.well-known/openid-configuration) -->
+    <provider name="keycloak">
+        <provider-url>http://localhost:9080/realms/kc-oidc-demo-realm</provider-url>
+        <!-- EXTERNAL: HTTPS required only for non-local addresses (fine for a localhost demo) -->
+        <ssl-required>EXTERNAL</ssl-required>
+    </provider>
+
+    <!-- name MUST match the deployment name -->
+    <secure-deployment name="elytron-oidc-auth-demo.war">
+        <provider>keycloak</provider>
+        <client-id>kc-oidc-demo-client</client-id>
+
+        <!-- Keycloak "Client authentication" = OFF -->
+        <public-client>true</public-client>
+
+        <!-- Principal name = Keycloak username instead of the "sub" UUID -->
+        <principal-attribute>preferred_username</principal-attribute>
+
+        <!-- false (default): realm roles (realm_access.roles);
+             true: client roles (resource_access.kc-oidc-demo-client.roles) -->
+        <use-resource-role-mappings>true</use-resource-role-mappings>
+
+        <!--
+          ===== CONFIDENTIAL CLIENT ("Client authentication" = ON in Keycloak) =====
+          Set public-client to false and add ONE credential element
+          (secret from Keycloak: Clients > kc-oidc-demo-client > Credentials):
+
+        <public-client>false</public-client>
+
+          a) Client Id and Secret:
+        <credential name="secret" secret="${env.KC_OIDC_DEMO_CLIENT_SECRET}"/>
+
+          b) Signed JWT with client secret:
+        <credential name="secret-jwt" secret="${env.KC_OIDC_DEMO_CLIENT_SECRET}" algorithm="HS256"/>
+
+          c) Signed JWT with private key:
+        <credential name="jwt"
+                    client-keystore-file="${jboss.server.config.dir}/kc-oidc-demo-client.p12"
+                    client-keystore-type="PKCS12"
+                    client-keystore-password="changeit"
+                    client-key-alias="kc-oidc-demo-client"
+                    client-key-password="changeit"
+                    token-timeout="10"/>
+        -->
+    </secure-deployment>
+</subsystem>
+
+<!--
+  Alternative (not used here): put the same settings in the WAR as WEB-INF/oidc.json, e.g.
+  {
+    "provider-url": "http://localhost:9080/realms/kc-oidc-demo-realm",
+    "ssl-required": "EXTERNAL",
+    "client-id": "kc-oidc-demo-client",
+    "public-client": true,
+    "principal-attribute": "preferred_username"
+    // confidential client: "public-client": false, "credentials": { "secret": "..." }
+  }
+  The subsystem approach keeps provider URL and secrets out of the artifact.
+-->

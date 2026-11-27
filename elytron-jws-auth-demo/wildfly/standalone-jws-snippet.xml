@@ -1,0 +1,91 @@
+<!--
+  Resulting configuration after running configure-jws.cli
+  (shown for reference / manual editing with the server stopped).
+  Note: the subsystem namespace versions are indicative; keep the ones
+  already present in your WildFly 35 standalone.xml.
+-->
+
+<!-- ===================== JBoss module (created by "module add") =====================
+  %JBOSS_HOME%\modules\com\nexigroup\lorenzo\demo\ec-jwt-realm\main\ec-jwt-realm.jar
+  %JBOSS_HOME%\modules\com\nexigroup\lorenzo\demo\ec-jwt-realm\main\module.xml :
+
+  <module xmlns="urn:jboss:module:1.9" name="com.nexigroup.lorenzo.demo.ec-jwt-realm">
+      <resources>
+          <resource-root path="ec-jwt-realm.jar"/>
+      </resources>
+      <dependencies>
+          <module name="org.wildfly.security.elytron"/>
+          <module name="jakarta.json.api"/>
+          <module name="java.logging"/>
+      </dependencies>
+  </module>
+-->
+
+<!-- ===================== subsystem urn:wildfly:elytron ===================== -->
+<subsystem xmlns="urn:wildfly:elytron:community:18.0" final-providers="combined-providers" disallowed-providers="OracleUcrypto">
+    <!-- ...existing content... -->
+    <security-domains>
+        <!-- ...existing ApplicationDomain / ManagementDomain... -->
+        <!-- default-realm: BASIC (user name based). Bearer evidence (no user name) is offered to all realms in order. -->
+        <security-domain name="jws-auth-domain" default-realm="form-auth-fs-realm" permission-mapper="default-permission-mapper">
+            <realm name="jws-ec-jwt-realm" role-decoder="jws-groups-decoder"/>
+            <realm name="form-auth-fs-realm" role-decoder="jws-basic-no-roles-decoder"/>
+        </security-domain>
+    </security-domains>
+    <security-realms>
+        <!-- ...existing realms... -->
+        <!-- Built-in <token-realm><jwt .../></token-realm> is NOT usable: RS256/384/512 only on WildFly 35 -->
+        <custom-realm name="jws-ec-jwt-realm" module="com.nexigroup.lorenzo.demo.ec-jwt-realm"
+                      class-name="com.nexigroup.lorenzo.demo.jws.realm.EcJwtSecurityRealm">
+            <configuration>
+                <property name="key-store-path" value="jws-trust.p12"/>
+                <property name="key-store-password" value="changeit"/>
+                <property name="certificate-alias" value="jws-signer"/>
+                <property name="issuer" value="elytron-jws-demo-issuer"/>
+                <property name="audience" value="elytron-jws-auth-demo"/>
+                <property name="principal-claim" value="sub"/>
+                <property name="clock-skew-seconds" value="30"/>
+            </configuration>
+        </custom-realm>
+    </security-realms>
+    <mappers>
+        <!-- ...existing mappers... -->
+        <simple-role-decoder name="jws-groups-decoder" attribute="groups"/>
+        <!-- never-present attribute => Basic identities have no roles in jws-auth-domain -->
+        <simple-role-decoder name="jws-basic-no-roles-decoder" attribute="jws-no-such-attribute"/>
+    </mappers>
+    <http>
+        <!-- ...existing factories... -->
+        <http-authentication-factory name="jws-http-auth" security-domain="jws-auth-domain" http-server-mechanism-factory="global">
+            <mechanism-configuration>
+                <mechanism mechanism-name="BEARER_TOKEN">
+                    <mechanism-realm realm-name="elytron-jws-auth-demo"/>
+                </mechanism>
+                <mechanism mechanism-name="BASIC">
+                    <mechanism-realm realm-name="elytron-jws-auth-demo"/>
+                </mechanism>
+            </mechanism-configuration>
+        </http-authentication-factory>
+    </http>
+</subsystem>
+
+<!-- ===================== system properties (token endpoint, read by JwsTokenIssuer) =====================
+  (top level of standalone.xml, after <extensions>)
+  <system-properties>
+      <property name="jws.signer.key-store" value="jws-signer.p12"/>
+      <property name="jws.signer.key-store-password" value="changeit"/>
+      <property name="jws.signer.alias" value="jws-signer"/>
+      <property name="jws.issuer" value="elytron-jws-demo-issuer"/>
+      <property name="jws.audience" value="elytron-jws-auth-demo"/>
+      <property name="jws.token.ttl" value="300"/>
+  </system-properties>
+-->
+
+<!-- ===================== subsystem urn:jboss:domain:undertow ===================== -->
+<subsystem xmlns="urn:jboss:domain:undertow:14.0" default-virtual-host="default-host" default-servlet-container="default" default-server="default-server" statistics-enabled="${wildfly.undertow.statistics-enabled:${wildfly.statistics-enabled:false}}" default-security-domain="other">
+    <!-- ...existing content... -->
+    <application-security-domains>
+        <application-security-domain name="other" security-domain="ApplicationDomain"/>
+        <application-security-domain name="jws-auth-domain" http-authentication-factory="jws-http-auth"/>
+    </application-security-domains>
+</subsystem>

@@ -1,0 +1,54 @@
+# Removes everything created by configure-jws.cli (current custom-realm version AND the
+# previous token-realm version). Each step is guarded, so it works whatever the current state is.
+#   & "$env:JBOSS_HOME\bin\jboss-cli.bat" --connect --file=wildfly\remove-jws.cli
+
+if (outcome == success) of /subsystem=undertow/application-security-domain=jws-auth-domain:read-resource
+    /subsystem=undertow/application-security-domain=jws-auth-domain:remove()
+end-if
+if (outcome == success) of /subsystem=elytron/http-authentication-factory=jws-http-auth:read-resource
+    /subsystem=elytron/http-authentication-factory=jws-http-auth:remove()
+end-if
+if (outcome == success) of /subsystem=elytron/security-domain=jws-auth-domain:read-resource
+    /subsystem=elytron/security-domain=jws-auth-domain:remove()
+end-if
+if (outcome == success) of /subsystem=elytron/simple-role-decoder=jws-groups-decoder:read-resource
+    /subsystem=elytron/simple-role-decoder=jws-groups-decoder:remove()
+end-if
+if (outcome == success) of /subsystem=elytron/simple-role-decoder=jws-basic-no-roles-decoder:read-resource
+    /subsystem=elytron/simple-role-decoder=jws-basic-no-roles-decoder:remove()
+end-if
+# token issuer system properties (form-auth-fs-realm belongs to the FORM demo and is NOT removed)
+if (outcome == success) of /system-property=jws.signer.key-store:read-resource
+    /system-property=jws.signer.key-store:remove()
+end-if
+if (outcome == success) of /system-property=jws.signer.key-store-password:read-resource
+    /system-property=jws.signer.key-store-password:remove()
+end-if
+if (outcome == success) of /system-property=jws.signer.alias:read-resource
+    /system-property=jws.signer.alias:remove()
+end-if
+if (outcome == success) of /system-property=jws.issuer:read-resource
+    /system-property=jws.issuer:remove()
+end-if
+if (outcome == success) of /system-property=jws.audience:read-resource
+    /system-property=jws.audience:remove()
+end-if
+if (outcome == success) of /system-property=jws.token.ttl:read-resource
+    /system-property=jws.token.ttl:remove()
+end-if
+if (outcome == success) of /subsystem=elytron/custom-realm=jws-ec-jwt-realm:read-resource
+    /subsystem=elytron/custom-realm=jws-ec-jwt-realm:remove()
+end-if
+# resources of the previous (RS-only) token-realm version
+if (outcome == success) of /subsystem=elytron/token-realm=jws-jwt-realm:read-resource
+    /subsystem=elytron/token-realm=jws-jwt-realm:remove()
+end-if
+if (outcome == success) of /subsystem=elytron/key-store=jws-trust-store:read-resource
+    /subsystem=elytron/key-store=jws-trust-store:remove()
+end-if
+
+reload
+
+# Remove the JBoss module (after the reload, when nothing references it any more).
+# Fails harmlessly if the module was never installed.
+# module remove --name=com.nexigroup.lorenzo.demo.ec-jwt-realm

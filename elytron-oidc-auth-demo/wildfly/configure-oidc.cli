@@ -1,0 +1,63 @@
+# =====================================================================
+# elytron-oidc-client subsystem setup for WildFly 35 + Keycloak
+#
+# For my tests I used Keycloak 26.8.2 (dev mode) launching it with:
+#   bin\kc.bat start-dev --http-port=9080 --db=dev-file --db-username=sa --db-password=sa --bootstrap-admin-username=admin --bootstrap-admin-password=admin
+#
+# The Keycloak realm and client were created with the admin console (http://localhost:9080/admin/):
+#   Realm: kc-oidc-demo-realm
+#   Client: kc-oidc-demo-client (public, no secret, valid redirect URI: http://localhost:8080/elytron-oidc-auth-demo/*)
+#   Users:
+#     - alice / alice123! / Admin
+#     - bob / bob123! / User
+#     - carol / carol123! / Admin,User
+#     - dave / dave123! / (no role)
+#
+# Run against a running server:
+#   %JBOSS_HOME%\bin\jboss-cli.bat --connect --file=configure-oidc.cli
+#
+# The subsystem (extension org.wildfly.extension.elytron-oidc-client) is
+# already present in the default standalone*.xml of WildFly 35.
+# No Elytron security-domain / realm / undertow application-security-domain
+# is needed: a virtual security domain is created for the deployment.
+# =====================================================================
+
+batch
+
+# 1) The OpenID provider (Keycloak realm). Endpoints are discovered from
+#    <provider-url>/.well-known/openid-configuration
+#    ssl-required=EXTERNAL allows plain HTTP for localhost/private addresses (demo only).
+/subsystem=elytron-oidc-client/provider=keycloak:add(provider-url=http://localhost:9080/realms/kc-oidc-demo-realm, ssl-required=EXTERNAL)
+
+# 2) Secure the deployment. The resource name MUST equal the deployment (WAR) name.
+#    - public-client=true      : Keycloak "Client authentication" = OFF (no secret)
+#    - principal-attribute     : use the Keycloak username as Principal name (default would be "sub", a UUID)
+#    - use-resource-role-mappings=false (default): roles are read from the realm roles
+#      (access token claim realm_access.roles). Set it to true to use CLIENT roles
+#      (resource_access.kc-oidc-demo-client.roles) instead.
+/subsystem=elytron-oidc-client/secure-deployment=elytron-oidc-auth-demo.war:add(provider=keycloak, client-id=kc-oidc-demo-client, public-client=true, principal-attribute=preferred_username, use-resource-role-mappings=true)
+
+# ---------------------------------------------------------------------
+# 2-bis) CONFIDENTIAL CLIENT ("Client authentication" = ON in Keycloak)
+#        Replace step 2 with the following (secret from Keycloak:
+#        Clients > kc-oidc-demo-client > Credentials).
+# ---------------------------------------------------------------------
+# /subsystem=elytron-oidc-client/secure-deployment=elytron-oidc-auth-demo.war:add(provider=keycloak, client-id=kc-oidc-demo-client, public-client=false, principal-attribute=preferred_username, use-resource-role-mappings=false)
+#
+# a) Client Id and Secret (client_secret_basic/post):
+# /subsystem=elytron-oidc-client/secure-deployment=elytron-oidc-auth-demo.war/credential=secret:add(secret="<CLIENT_SECRET_FROM_KEYCLOAK>")
+#
+#    Avoid clear text: the value can be an expression resolved at runtime, e.g.
+#    secret="${env.KC_OIDC_DEMO_CLIENT_SECRET}"  (environment variable) or an
+#    encrypted expression ${ENC::...} backed by an Elytron credential store.
+#
+# b) Signed JWT with client secret (Keycloak authenticator "Signed Jwt with Client Secret"):
+# /subsystem=elytron-oidc-client/secure-deployment=elytron-oidc-auth-demo.war/credential=secret-jwt:add(secret="<CLIENT_SECRET_FROM_KEYCLOAK>", algorithm=HS256)
+#
+# c) Signed JWT with private key (Keycloak authenticator "Signed Jwt"):
+# /subsystem=elytron-oidc-client/secure-deployment=elytron-oidc-auth-demo.war/credential=jwt:add(client-keystore-file="${jboss.server.config.dir}/kc-oidc-demo-client.p12", client-keystore-type=PKCS12, client-keystore-password="changeit", client-key-alias=kc-oidc-demo-client, client-key-password="changeit", token-timeout=10)
+# ---------------------------------------------------------------------
+
+run-batch
+
+reload

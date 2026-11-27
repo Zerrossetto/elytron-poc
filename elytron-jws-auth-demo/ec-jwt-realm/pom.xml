@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.nexigroup.lorenzo.demo</groupId>
+    <artifactId>ec-jwt-realm</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    <name>Elytron custom-realm validating EC-signed JWTs (ES256/ES384/ES512)</name>
+
+    <!--
+      Why: the built-in Elytron token-realm (wildfly-elytron-realm-token 2.6.0.Final, WildFly 35)
+      only supports RS256/RS384/RS512. This jar is installed as a JBoss module and referenced by
+      /subsystem=elytron/custom-realm=... so validation stays inside the Elytron subsystem.
+    -->
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <version.wildfly-elytron>2.6.0.Final</version.wildfly-elytron>
+    </properties>
+
+    <dependencies>
+        <!-- Provided by module org.wildfly.security.elytron -->
+        <dependency>
+            <groupId>org.wildfly.security</groupId>
+            <artifactId>wildfly-elytron-auth-server</artifactId>
+            <version>${version.wildfly-elytron}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.wildfly.security</groupId>
+            <artifactId>wildfly-elytron-credential</artifactId>
+            <version>${version.wildfly-elytron}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Provided by module jakarta.json.api (+ org.eclipse.parsson) -->
+        <dependency>
+            <groupId>jakarta.json</groupId>
+            <artifactId>jakarta.json-api</artifactId>
+            <version>2.1.3</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>ec-jwt-realm</finalName>
+    </build>
+</project>

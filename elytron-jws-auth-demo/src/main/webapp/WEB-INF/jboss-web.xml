@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jboss-web xmlns="urn:jboss:jakartaee:1.0"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="urn:jboss:jakartaee:1.0 https://www.jboss.org/schema/jbossas/jboss-web_15_0.xsd"
+           version="15.0">
+    <!-- Undertow application-security-domain (-> http-authentication-factory jws-http-auth
+         -> Elytron security-domain jws-auth-domain -> token-realm jws-jwt-realm) -->
+    <security-domain>jws-auth-domain</security-domain>
+    <context-root>/elytron-jws-auth-demo</context-root>
+</jboss-web>

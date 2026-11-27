@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.nexigroup.lorenzo.demo</groupId>
+    <artifactId>elytron-oidc-auth-demo</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>war</packaging>
+    <name>Elytron OIDC client demo with Keycloak (WildFly 35)</name>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Version shipped with WildFly 35.0.1.Final (modules/.../elytron-http-oidc/main) -->
+        <version.wildfly-elytron>2.6.0.Final</version.wildfly-elytron>
+    </properties>
+
+    <dependencies>
+        <!-- WildFly 35 is Jakarta EE 10 compatible; the API is provided by the server -->
+        <dependency>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
+            <version>10.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <!-- Optional (mvn -Pide / m2e "Active Maven Profiles: ide"): adds the Elytron OIDC API
+             (OidcSecurityContext, IDToken, AccessToken) for IDE validation of the JSPs.
+             Not needed to build the WAR: the JSPs are compiled by WildFly, where the module
+             org.wildfly.security.elytron-http-oidc provides these classes. -->
+        <profile>
+            <id>ide</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.wildfly.security</groupId>
+                    <artifactId>wildfly-elytron-http-oidc</artifactId>
+                    <version>${version.wildfly-elytron}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
+
+    <build>
+        <!-- The WAR name matters: it is the key of the secure-deployment in the OIDC subsystem -->
+        <finalName>elytron-oidc-auth-demo</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.5.1</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.nexigroup.lorenzo.demo</groupId>
+    <artifactId>elytron-jws-auth-demo</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>war</packaging>
+    <name>Elytron JAX-RS + signed JWT (ES256) demo (WildFly 35)</name>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Version shipped with WildFly 35.0.1.Final (modules/system/layers/base/org/wildfly/security/elytron-base) -->
+        <version.wildfly-elytron>2.6.0.Final</version.wildfly-elytron>
+    </properties>
+
+    <dependencies>
+        <!-- WildFly 35 is Jakarta EE 10 compatible; the API is provided by the server -->
+        <dependency>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
+            <version>10.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Elytron server API (SecurityDomain / SecurityIdentity): used only to READ the identity
+             (claims as attributes) built by the Elytron token-realm. Provided by the module
+             org.wildfly.security.elytron (see jboss-deployment-structure.xml). -->
+        <dependency>
+            <groupId>org.wildfly.security</groupId>
+            <artifactId>wildfly-elytron-auth-server</artifactId>
+            <version>${version.wildfly-elytron}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>elytron-jws-auth-demo</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.5.1</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,54 @@
+<!--
+  Resulting standalone.xml fragments after running configure-elytron.cli
+  (shown for reference / manual editing with the server stopped).
+-->
+
+<!-- ===================== subsystem urn:wildfly:elytron ===================== -->
+<subsystem xmlns="urn:wildfly:elytron:community:18.0" final-providers="combined-providers" disallowed-providers="OracleUcrypto">
+    <!-- ...existing content... -->
+    <security-domains>
+        <!-- ...existing ApplicationDomain / ManagementDomain... -->
+        <security-domain name="form-auth-domain" default-realm="form-auth-fs-realm" permission-mapper="default-permission-mapper">
+            <realm name="form-auth-fs-realm" role-decoder="form-auth-roles-decoder"/>
+        </security-domain>
+    </security-domains>
+    <security-realms>
+        <!-- ...existing realms... -->
+        <filesystem-realm name="form-auth-fs-realm" levels="0">
+            <file path="demo-fs-realm" relative-to="jboss.server.config.dir"/>
+        </filesystem-realm>
+    </security-realms>
+    <mappers>
+        <!-- ...existing mappers... -->
+        <simple-role-decoder name="form-auth-roles-decoder" attribute="Roles"/>
+    </mappers>
+    <!-- ...existing content... -->
+</subsystem>
+
+<!-- ===================== subsystem urn:jboss:domain:undertow ===================== -->
+<subsystem xmlns="urn:jboss:domain:undertow:14.0" default-virtual-host="default-host" default-servlet-container="default" default-server="default-server" statistics-enabled="${wildfly.undertow.statistics-enabled:${wildfly.statistics-enabled:false}}" default-security-domain="other">
+    <!-- ...existing content... -->
+    <application-security-domains>
+        <application-security-domain name="other" security-domain="ApplicationDomain"/>
+        <application-security-domain name="form-auth-domain" security-domain="form-auth-domain"/>
+    </application-security-domains>
+</subsystem>
+
+<!--
+  Example identity file created by the realm:
+  standalone/configuration/demo-fs-realm/carol-MNQXE3DP.xml   (file name is encoded by Elytron)
+
+  <?xml version="1.0" ?>
+  <identity xmlns="urn:elytron:identity:1.2">
+      <credentials>
+          <password algorithm="clear" format="base64">...</password>
+      </credentials>
+      <attributes>
+          <attribute name="Roles" value="Admin"/>
+          <attribute name="Roles" value="User"/>
+      </attributes>
+  </identity>
+
+  Note: the subsystem namespace versions above are indicative; keep the ones
+  already present in your WildFly 35 standalone.xml.
+-->

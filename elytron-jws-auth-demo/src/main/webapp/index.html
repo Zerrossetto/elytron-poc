@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Elytron JAX-RS + signed JWT (ES256) demo</title>
+</head>
+<body>
+<h1>Elytron JAX-RS + signed JWT (ES256) demo</h1>
+<p>REST endpoints protected by a JWT signed with an EC P-256 private key (JWS <code>ES256</code>).
+   Signature, issuer, audience and expiration are verified by the Elytron <code>token-realm</code>.</p>
+<table border="1" cellpadding="4">
+    <tr><th>Method</th><th>Path</th><th>Access</th></tr>
+    <tr><td>GET</td><td><a href="api/public/ping">api/public/ping</a></td><td>public</td></tr>
+    <tr><td>POST</td><td>api/auth/token</td><td>HTTP Basic (form-auth-fs-realm) &rarr; returns the signed JWT</td></tr>
+    <tr><td>GET</td><td>api/me</td><td>any valid token</td></tr>
+    <tr><td>GET</td><td>api/user</td><td>role <code>User</code></td></tr>
+    <tr><td>GET</td><td>api/admin</td><td>role <code>Admin</code></td></tr>
+    <tr><td>DELETE</td><td>api/admin/items/{id}</td><td>role <code>Admin</code> or <code>User</code></td></tr>
+</table>
+<p>Call them with <code>Authorization: Bearer &lt;jwt&gt;</code> (see README.md).</p>
+</body>
+</html>

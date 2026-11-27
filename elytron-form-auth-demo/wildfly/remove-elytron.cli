@@ -1,0 +1,9 @@
+# Removes everything created by configure-elytron.cli
+#   %JBOSS_HOME%\bin\jboss-cli.bat --connect --file=remove-elytron.cli
+batch
+/subsystem=undertow/application-security-domain=form-auth-domain:remove()
+/subsystem=elytron/security-domain=form-auth-domain:remove()
+/subsystem=elytron/simple-role-decoder=form-auth-roles-decoder:remove()
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:remove()
+run-batch
+reload

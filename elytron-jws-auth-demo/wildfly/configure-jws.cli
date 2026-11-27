@@ -1,0 +1,98 @@
+# =====================================================================
+# Elytron setup (JWT signed with an EC key, ES256) for WildFly 35
+#
+# WHY A CUSTOM REALM: the built-in Elytron token-realm of WildFly 35
+# (wildfly-elytron-realm-token 2.6.0.Final, JwtValidator.resolveAlgorithm)
+# only accepts RS256/RS384/RS512: an ES256 token is always rejected (401).
+# Validation is therefore done by an Elytron custom-realm
+# (ec-jwt-realm/, class EcJwtSecurityRealm) installed as a JBoss module.
+# The application is unchanged: authentication and roles still come from
+# the Elytron subsystem.
+#
+# Prerequisites (from the elytron-jws-auth-demo folder):
+#   powershell -ExecutionPolicy Bypass -File tools\generate-keys.ps1
+#   Copy-Item tools\keys\jws-trust.p12  "$env:JBOSS_HOME\standalone\configuration\"   # public cert  (verify)
+#   Copy-Item tools\keys\jws-signer.p12 "$env:JBOSS_HOME\standalone\configuration\"   # private key  (sign, token endpoint)
+#   mvn -f ec-jwt-realm\pom.xml clean package
+#   form-auth-fs-realm must exist: run ..\elytron-form-auth-demo\wildfly\configure-elytron.cli first
+#
+# Run against a running server, FROM the elytron-jws-auth-demo folder
+# (the module jar path below is relative to it):
+#   & "$env:JBOSS_HOME\bin\jboss-cli.bat" --connect --file=wildfly\remove-jws.cli     # if previously configured
+#   & "$env:JBOSS_HOME\bin\jboss-cli.bat" --connect --file=wildfly\configure-jws.cli
+#
+# Chain:
+#   web.xml BEARER_TOKEN,BASIC -> jboss-web.xml <security-domain>jws-auth-domain
+#   -> undertow application-security-domain=jws-auth-domain
+#   -> elytron http-authentication-factory=jws-http-auth (mechanisms BEARER_TOKEN + BASIC)
+#   -> elytron security-domain=jws-auth-domain, two realms:
+#      * BEARER_TOKEN (evidence without user name: Elytron tries every realm of the domain)
+#          -> custom-realm=jws-ec-jwt-realm (ES256 signature + iss/aud/exp/nbf), roles = claim "groups"
+#      * BASIC (user name + password: goes to the domain default realm)
+#          -> filesystem-realm=form-auth-fs-realm (shared with the FORM demo), NO roles:
+#             these identities can only call POST /api/auth/token, which copies the realm
+#             attribute "Roles" into the "groups" claim of a new signed JWT
+# =====================================================================
+
+# 0) Install the realm as a JBoss module (cannot be part of a batch).
+#    Creates %JBOSS_HOME%\modules\com\nexigroup\lorenzo\demo\ec-jwt-realm\main\
+#    ("module add" may print a deprecation warning: it still works; alternatively create
+#     the directory + module.xml by hand, see standalone-jws-snippet.xml)
+# module add --name=com.nexigroup.lorenzo.demo.ec-jwt-realm --resources=ec-jwt-realm/target/ec-jwt-realm.jar --dependencies=org.wildfly.security.elytron,jakarta.json.api,java.logging
+
+batch
+
+# 1) Custom realm verifying EC-signed JWTs.
+#    - key-store-path     : PKCS12 with ONLY the signer certificate (public key), relative to jboss.server.config.dir
+#    - certificate-alias  : alias of the certificate (keytool alias used by generate-keys.ps1)
+#    - issuer / audience  : the token is rejected if "iss" / "aud" do not match (comma separated lists allowed)
+#    - principal-claim    : claim used as Principal name
+#    - clock-skew-seconds : tolerance for exp / nbf
+#    Every claim becomes an attribute of the resulting SecurityIdentity.
+/subsystem=elytron/custom-realm=jws-ec-jwt-realm:add(module=com.nexigroup.lorenzo.demo.ec-jwt-realm, class-name=com.nexigroup.lorenzo.demo.jws.realm.EcJwtSecurityRealm, configuration={"key-store-path"="jws-trust.p12", "key-store-password"="changeit", "certificate-alias"="jws-signer", "issuer"="elytron-jws-demo-issuer", "audience"="elytron-jws-auth-demo", "principal-claim"="sub", "clock-skew-seconds"="30"})
+
+# 2) Role decoders
+#    - JWT identities: the multi-valued claim "groups" becomes the identity roles
+#    - Basic identities (form-auth-fs-realm): decode an attribute that never exists => no roles in THIS domain,
+#      so Basic credentials cannot call /api/user or /api/admin (403), only exchange them for a token.
+#      (The FORM demo keeps decoding "Roles" in its own form-auth-domain: role decoders are per domain.)
+/subsystem=elytron/simple-role-decoder=jws-groups-decoder:add(attribute=groups)
+/subsystem=elytron/simple-role-decoder=jws-basic-no-roles-decoder:add(attribute=jws-no-such-attribute)
+
+# 3) Security domain with both realms.
+#    - default-realm=form-auth-fs-realm : used by BASIC (user-name based authentication)
+#    - jws-ec-jwt-realm first           : BEARER_TOKEN evidence has no user name, so Elytron offers it to
+#                                         every realm in order; only the custom realm accepts it
+/subsystem=elytron/security-domain=jws-auth-domain:add(default-realm=form-auth-fs-realm, permission-mapper=default-permission-mapper, realms=[{realm=jws-ec-jwt-realm, role-decoder=jws-groups-decoder}, {realm=form-auth-fs-realm, role-decoder=jws-basic-no-roles-decoder}])
+
+# 4) HTTP authentication factory exposing BEARER_TOKEN and BASIC for that domain
+/subsystem=elytron/http-authentication-factory=jws-http-auth:add(http-server-mechanism-factory=global, security-domain=jws-auth-domain, mechanism-configurations=[{mechanism-name=BEARER_TOKEN, mechanism-realm-configurations=[{realm-name=elytron-jws-auth-demo}]}, {mechanism-name=BASIC, mechanism-realm-configurations=[{realm-name=elytron-jws-auth-demo}]}])
+
+# 5) Map the name used in jboss-web.xml to the factory
+/subsystem=undertow/application-security-domain=jws-auth-domain:add(http-authentication-factory=jws-http-auth)
+
+# 6) Token issuer configuration read by the application (JwsTokenIssuer, POST /api/auth/token).
+#    The PRIVATE key stays in the server configuration dir, never inside the WAR.
+#    iss/aud MUST match the custom-realm configuration above.
+#    Demo only: avoid clear-text passwords, e.g. value="${env.JWS_SIGNER_PASSWORD}" or an encrypted ${ENC::...} expression.
+/system-property=jws.signer.key-store:add(value=jws-signer.p12)
+/system-property=jws.signer.key-store-password:add(value=changeit)
+/system-property=jws.signer.alias:add(value=jws-signer)
+/system-property=jws.issuer:add(value=elytron-jws-demo-issuer)
+/system-property=jws.audience:add(value=elytron-jws-auth-demo)
+/system-property=jws.token.ttl:add(value=300)
+
+run-batch
+
+# ---------------------------------------------------------------------
+# FOR REFERENCE - built-in token-realm: works ONLY with RSA keys (RS256/384/512)
+# on WildFly 35. It would replace step 0 + 1:
+# /subsystem=elytron/key-store=jws-trust-store:add(path=jws-trust.p12, relative-to=jboss.server.config.dir, type=PKCS12, credential-reference={clear-text=changeit}, required=true)
+# /subsystem=elytron/token-realm=jws-jwt-realm:add(principal-claim=sub, jwt={issuer=["elytron-jws-demo-issuer"], audience=["elytron-jws-auth-demo"], key-store=jws-trust-store, certificate=jws-signer})
+# ---------------------------------------------------------------------
+
+# Optional: log why a token is rejected (EcJwtSecurityRealm logs at FINE = DEBUG)
+# /subsystem=logging/logger=com.nexigroup.lorenzo.demo.jws.realm:add(level=DEBUG)
+# /subsystem=logging/console-handler=CONSOLE:write-attribute(name=level, value=DEBUG)
+
+reload

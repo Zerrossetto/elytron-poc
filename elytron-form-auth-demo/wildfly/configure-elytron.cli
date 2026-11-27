@@ -1,0 +1,45 @@
+# =====================================================================
+# Elytron filesystem-realm ("file domain") setup for WildFly 35
+#
+# Run against a running server:
+#   %JBOSS_HOME%\bin\jboss-cli.bat --connect --file=configure-elytron.cli
+#
+# The realm stores users AND their roles in one XML file per identity,
+# under: %JBOSS_HOME%\standalone\configuration\demo-fs-realm\
+# =====================================================================
+
+batch
+
+# 1) Filesystem realm: users + credentials + attributes (roles) as files
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add(path=demo-fs-realm, relative-to=jboss.server.config.dir, levels=0)
+
+# 2) Role decoder: turn the identity attribute "Roles" into roles
+/subsystem=elytron/simple-role-decoder=form-auth-roles-decoder:add(attribute=Roles)
+
+# 3) Security domain backed by the filesystem realm
+/subsystem=elytron/security-domain=form-auth-domain:add(default-realm=form-auth-fs-realm, permission-mapper=default-permission-mapper, realms=[{realm=form-auth-fs-realm, role-decoder=form-auth-roles-decoder}])
+
+# 4) Expose the security domain to web apps (name used in jboss-web.xml).
+#    Mechanisms (FORM) are taken from the application's web.xml.
+/subsystem=undertow/application-security-domain=form-auth-domain:add(security-domain=form-auth-domain)
+
+run-batch
+
+# 5) Populate the realm (runtime operations, need the realm to exist)
+#    Clear passwords are used for the demo only - use bcrypt/digest in real setups.
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity(identity=alice)
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:set-password(identity=alice, clear={password="alice123!"})
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity-attribute(identity=alice, name=Roles, value=["Admin"])
+
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity(identity=bob)
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:set-password(identity=bob, clear={password="bob123!"})
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity-attribute(identity=bob, name=Roles, value=["User"])
+
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity(identity=carol)
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:set-password(identity=carol, clear={password="carol123!"})
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity-attribute(identity=carol, name=Roles, value=["Admin","User"])
+
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:add-identity(identity=dave)
+/subsystem=elytron/filesystem-realm=form-auth-fs-realm:set-password(identity=dave, clear={password="dave123!"})
+
+reload

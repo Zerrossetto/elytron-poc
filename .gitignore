@@ -1,0 +1,94 @@
+# ==========================================
+# Eclipse workspace (local, never commit)
+# ==========================================
+.metadata/
+RemoteSystemsTempFiles/
+.recommenders/
+.sonarlint/
+
+# Eclipse project files (applies to every module)
+.project
+.classpath
+.settings/
+.factorypath
+.externalToolBuilders/
+.loadpath
+.springBeans
+.apt_generated/
+.apt_generated_tests/
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+*.launch
+
+# ==========================================
+# Maven (applies to every module)
+# ==========================================
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+.flattened-pom.xml
+
+# ==========================================
+# Build artifacts / packages
+# ==========================================
+*.class
+*.war
+*.ear
+*.jar
+*.nar
+*.rar
+*.zip
+*.tar.gz
+hs_err_pid*
+replay_pid*
+
+# ==========================================
+# Other IDEs
+# ==========================================
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode/
+nbproject/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ==========================================
+# Logs
+# ==========================================
+*.log
+logs/
+
+# ==========================================
+# Local secrets / keystores
+# ==========================================
+*.jks
+*.keystore
+*.p12
+*.pfx
+.env
+*.local
+
+# ==========================================
+# OS files
+# ==========================================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/

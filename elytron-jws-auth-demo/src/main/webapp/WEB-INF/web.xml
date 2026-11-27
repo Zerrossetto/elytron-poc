@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+    <display-name>Elytron JAX-RS + signed JWT (ES256) demo</display-name>
+
+    <!-- Let RESTEasy enforce @RolesAllowed / @PermitAll / @DenyAll on plain (CDI) JAX-RS resources.
+         The check calls HttpServletRequest.isUserInRole(), i.e. the roles of the Elytron SecurityIdentity. -->
+    <context-param>
+        <param-name>resteasy.role.based.security</param-name>
+        <param-value>true</param-value>
+    </context-param>
+
+    <!-- Every endpoint under /api/* requires an authenticated caller (any role: "**").
+         This is what triggers the Elytron mechanisms: no/invalid credentials => 401.
+         POST /api/auth/token is covered too (Basic credentials). -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Secured API</web-resource-name>
+            <url-pattern>/api/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>**</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!-- Public API: more specific pattern, no auth-constraint => unrestricted -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Public API</web-resource-name>
+            <url-pattern>/api/public/*</url-pattern>
+        </web-resource-collection>
+    </security-constraint>
+
+    <!--
+      Two Elytron mechanisms, both provided by the http-authentication-factory "jws-http-auth" referenced by the
+      Undertow application-security-domain "jws-auth-domain" (see jboss-web.xml and wildfly/configure-jws.cli):
+      - BEARER_TOKEN : "Authorization: Bearer <jwt>" -> custom-realm jws-ec-jwt-realm (ES256 signature, iss/aud/exp)
+      - BASIC        : "Authorization: Basic ..."    -> form-auth-fs-realm (default realm of the domain).
+                       Those identities get no roles: Basic credentials are only useful on POST /api/auth/token.
+      Each mechanism ignores requests carrying the other kind of Authorization header.
+    -->
+    <login-config>
+        <auth-method>BEARER_TOKEN,BASIC</auth-method>
+        <realm-name>elytron-jws-auth-demo</realm-name>
+    </login-config>
+
+    <security-role>
+        <role-name>Admin</role-name>
+    </security-role>
+    <security-role>
+        <role-name>User</role-name>
+    </security-role>
+</web-app>

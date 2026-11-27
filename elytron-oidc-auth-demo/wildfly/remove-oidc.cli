@@ -1,0 +1,10 @@
+# Removes the configuration created by configure-oidc.cli
+#   %JBOSS_HOME%\bin\jboss-cli.bat --connect --file=remove-oidc.cli
+# Undeploy elytron-oidc-auth-demo.war first.
+
+batch
+/subsystem=elytron-oidc-client/secure-deployment=elytron-oidc-auth-demo.war:remove
+/subsystem=elytron-oidc-client/provider=keycloak:remove
+run-batch
+
+reload
